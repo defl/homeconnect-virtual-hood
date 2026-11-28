@@ -85,7 +85,7 @@ menu. Set *hood control* to automatic or manual there, as for a real hood.
 ## Development
 
 ```
-pip install homeconnect-websocket==1.5.4 pytest
+pip install "homeconnect-websocket>=1.5.4" pytest
 pytest
 ```
 
