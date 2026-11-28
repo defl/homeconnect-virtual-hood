@@ -1,0 +1,52 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Virtual hood for a Home Connect hob",
+        "description": "Pairs with the hob as its hood, so the hob's hood keys drive a fan and light in Home Assistant. The key and IV are the hob's own, from its Home Connect profile (homeconnect-profile-downloader).",
+        "data": {
+          "host": "Hob address",
+          "psk": "Hob key (base64)",
+          "iv": "Hob IV (base64)",
+          "device_id": "Hood ID",
+          "fan_entity": "Fan",
+          "light_entity": "Light",
+          "fan_levels": "Fan speeds",
+          "automatic_level": "Speed for the hob's Automatic mode"
+        },
+        "data_description": {
+          "host": "IP address or host name of the hob.",
+          "device_id": "ID the hood announces. The hob keeps the first hood ID it paired with; to change it, reset the hob's Home Connect settings.",
+          "fan_levels": "Number of fan speeds; the hob's hood control shows this many levels.",
+          "light_entity": "Toggled by the hob's hood light key. Optional."
+        }
+      }
+    },
+    "error": {
+      "invalid_psk": "The key must be base64 for 32 bytes.",
+      "invalid_iv": "The IV must be base64 for 16 bytes."
+    },
+    "abort": {
+      "already_configured": "This hob already has this virtual hood."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "fan_entity": "Fan",
+          "light_entity": "Light",
+          "fan_levels": "Fan speeds",
+          "automatic_level": "Speed for the hob's Automatic mode"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "hob_link": {
+        "name": "Hob link"
+      }
+    }
+  }
+}

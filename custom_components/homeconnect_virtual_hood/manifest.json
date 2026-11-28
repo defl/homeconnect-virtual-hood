@@ -1,0 +1,13 @@
+{
+  "domain": "homeconnect_virtual_hood",
+  "name": "Home Connect Virtual Hood",
+  "codeowners": ["@defl"],
+  "config_flow": true,
+  "documentation": "https://github.com/defl/homeconnect-virtual-hood",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/defl/homeconnect-virtual-hood/issues",
+  "loggers": ["homeconnect_websocket", "custom_components.homeconnect_virtual_hood"],
+  "requirements": ["homeconnect-websocket==1.5.4"],
+  "version": "0.1.0"
+}
