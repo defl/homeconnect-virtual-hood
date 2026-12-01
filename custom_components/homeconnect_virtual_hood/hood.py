@@ -280,6 +280,9 @@ class HoodLink:
     async def run(self) -> None:
         """Connect and stay connected until :meth:`stop`. Run as a background task."""
         backoff = 5.0
+        # Warn once per outage (the first failure at startup, or after a working link);
+        # repeats during backoff go to debug so the log is not flooded.
+        outage_reported = False
         while not self._stopping:
             self._lost.clear()
             session = _HoodSession(
@@ -297,11 +300,21 @@ class HoodLink:
             started = asyncio.get_running_loop().time()
             try:
                 await asyncio.wait_for(session.connect(), timeout=60)
-                self._log.info("Connected to hob %s as a hood", self.host)
+                if outage_reported:
+                    self._log.info("Hob %s reachable again; connected as a hood", self.host)
+                else:
+                    self._log.info("Connected to hob %s as a hood", self.host)
+                outage_reported = False
                 self._set_connected(True)
                 await self._lost.wait()
             except (TimeoutError, OSError, aiohttp.ClientError, HomeConnectError) as exc:
-                self._log.debug("Hob %s not reachable: %r", self.host, exc)
+                if outage_reported:
+                    self._log.debug("Hob %s not reachable: %r", self.host, exc)
+                else:
+                    self._log.warning(
+                        "Hob %s not reachable: %r; retrying with backoff up to 120 s", self.host, exc
+                    )
+                    outage_reported = True
             except Exception:  # noqa: BLE001 - keep the link alive whatever the library raises
                 self._log.exception("Unexpected error on hob link %s", self.host)
             finally:

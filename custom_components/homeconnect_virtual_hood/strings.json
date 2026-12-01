@@ -20,6 +20,20 @@
           "fan_levels": "Number of fan speeds; the hob's hood control shows this many levels.",
           "light_entity": "Toggled by the hob's hood light key. Optional."
         }
+      },
+      "reconfigure": {
+        "title": "Change the hob connection",
+        "description": "Change the hob's address, for example after it got a new IP address. The hood ID ({device_id}) stays the same, so the hob keeps its pairing.",
+        "data": {
+          "host": "Hob address",
+          "psk": "Hob key (base64)",
+          "iv": "Hob IV (base64)"
+        },
+        "data_description": {
+          "host": "IP address or host name of the hob. A host name survives a DHCP change.",
+          "psk": "Leave blank to keep the stored key.",
+          "iv": "Leave blank to keep the stored IV."
+        }
       }
     },
     "error": {
@@ -27,7 +41,8 @@
       "invalid_iv": "The IV must be base64 for 16 bytes."
     },
     "abort": {
-      "already_configured": "This hob already has this virtual hood."
+      "already_configured": "This hob already has this virtual hood.",
+      "reconfigure_successful": "The hob connection was updated."
     }
   },
   "options": {

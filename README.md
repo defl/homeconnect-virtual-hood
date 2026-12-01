@@ -61,7 +61,7 @@ Then go to **Settings → Devices & services → Add integration → Home Connec
 
 | Field | |
 |---|---|
-| Hob address | IP of the hob |
+| Hob address | IP or host name of the hob. A host name (a DHCP reservation or local DNS name) survives a router reboot |
 | Hob key / IV | `key` and `iv` from the profile JSON |
 | Hood ID | the ID this hood announces; leave the default unless you know better |
 | Fan | the fan entity the hood keys drive |
@@ -76,6 +76,10 @@ menu. Set *hood control* to automatic or manual there, as for a real hood.
 
 - **The hob keeps the first hood ID it paired with.** If you change *Hood ID* later, the hob
   ignores the new one. To pair a different ID, reset the hob's Home Connect settings.
+- **Hob moved to a new address?** Open the integration entry and choose *Reconfigure* to change
+  the hob address. Leave the key and IV blank to keep them; the Hood ID stays as it is, so the
+  hob keeps its pairing. While the hob is unreachable the integration logs a warning once per
+  outage, and an info line when the link is back.
 - **Only one hood session at a time.** Do not run a second instance against the same hob.
 - The hood-control display on the hob goes dark a few seconds after you select a level. That
   is the hob closing its menu. The fan keeps running.

@@ -89,6 +89,51 @@ class VirtualHoodConfigFlow(ConfigFlow, domain=DOMAIN):
         )
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
 
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Change the hob's address (and optionally its key/IV) on an existing entry.
+
+        The hood ID stays fixed: the hob is bound to the hood ID it first paired with,
+        so changing it here would break pairing.
+        """
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            host = str(user_input[CONF_HOST]).strip()
+            updates: dict[str, Any] = {CONF_HOST: host}
+            for key, size, error in ((CONF_PSK, 32, "invalid_psk"), (CONF_IV, 16, "invalid_iv")):
+                value = (user_input.get(key) or "").strip()
+                if not value:
+                    continue  # blank keeps the stored value
+                if _b64_len(value) != size:
+                    errors[key] = error
+                    break
+                updates[key] = value
+            if not errors:
+                unique_id = f"{host}-{entry.data[CONF_DEVICE_ID]}"
+                if unique_id != entry.unique_id:
+                    await self.async_set_unique_id(unique_id)
+                    self._abort_if_unique_id_configured()
+                return self.async_update_reload_and_abort(
+                    entry,
+                    unique_id=unique_id,
+                    title=f"Virtual hood ({host})",
+                    data_updates=updates,
+                )
+
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_HOST, default=(user_input or entry.data).get(CONF_HOST, vol.UNDEFINED)): str,
+                vol.Optional(CONF_PSK): _SECRET,
+                vol.Optional(CONF_IV): _SECRET,
+            }
+        )
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=schema,
+            errors=errors,
+            description_placeholders={"device_id": entry.data[CONF_DEVICE_ID]},
+        )
+
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:  # noqa: ARG004
