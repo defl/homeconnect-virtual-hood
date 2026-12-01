@@ -3,6 +3,8 @@
 The command shapes below are copied from a Bosch NIT8660UC hob's real traffic, 2026-11-28.
 """
 
+import asyncio
+import logging
 import sys
 from pathlib import Path
 
@@ -10,6 +12,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "custom_components" / "homeconnect_virtual_hood"))
 
+import hood as hood_module  # noqa: E402
 from hood import (  # noqa: E402
     OPTION_LIST,
     PROGRAM_AUTOMATIC,
@@ -24,6 +27,7 @@ from hood import (  # noqa: E402
     UID_POWER_STATE,
     UID_VENTING_LEVEL,
     HoodCommand,
+    HoodLink,
     VirtualHood,
 )
 
@@ -129,3 +133,64 @@ class TestSync:
         hood = VirtualHood(3)
         hood.sync(level=0)
         assert as_dict(hood.values())[UID_POWER_STATE] == 1
+
+
+class _FakeSession:
+    """Stands in for the websocket session: each connect() takes the next outcome from a script."""
+
+    script: list = []
+    link: HoodLink | None = None
+
+    def __init__(self, *args, **kwargs):
+        pass
+
+    async def connect(self):
+        outcome = _FakeSession.script.pop(0)
+        if not _FakeSession.script:
+            _FakeSession.link._stopping = True
+        if isinstance(outcome, BaseException):
+            raise outcome
+        # a working link that drops straight away
+        _FakeSession.link._lost.set()
+
+    async def close(self):
+        pass
+
+
+class TestHobLink:
+    def run_link(self, monkeypatch, script):
+        sleeps = []
+        real_sleep = asyncio.sleep
+
+        async def fake_sleep(delay):
+            sleeps.append(delay)
+            await real_sleep(0)
+
+        monkeypatch.setattr(hood_module, "_HoodSession", _FakeSession)
+        monkeypatch.setattr(hood_module.asyncio, "sleep", fake_sleep)
+        link = HoodLink("hob.lan", "psk", "iv", VirtualHood(3), lambda _cmd: None, device_id="hood01")
+        _FakeSession.link = link
+        _FakeSession.script = list(script)
+        asyncio.run(link.run())
+        return sleeps
+
+    def test_unreachable_warns_once_per_outage(self, monkeypatch, caplog):
+        down = OSError("host unreachable")
+        caplog.set_level(logging.DEBUG, logger=hood_module.__name__)
+        sleeps = self.run_link(monkeypatch, [down, down, down, None, down, down, None])
+
+        records = [(r.levelno, r.getMessage()) for r in caplog.records if "hob.lan" in r.getMessage()]
+        unreachable = [lvl for lvl, msg in records if "not reachable" in msg]
+        # startup outage: warn, then debug; after the link worked and dropped: warn again, then debug
+        assert unreachable == [logging.WARNING, logging.DEBUG, logging.DEBUG, logging.WARNING, logging.DEBUG]
+        back = [lvl for lvl, msg in records if "reachable again" in msg]
+        assert back == [logging.INFO, logging.INFO]
+        # backoff unchanged: doubles from 5 s, capped at 120 s
+        assert sleeps == [5.0, 10.0, 20.0, 40.0, 80.0, 120.0]
+
+    def test_first_connect_is_plain_info(self, monkeypatch, caplog):
+        caplog.set_level(logging.DEBUG, logger=hood_module.__name__)
+        self.run_link(monkeypatch, [None])
+        levels = {r.levelno for r in caplog.records}
+        assert logging.WARNING not in levels
+        assert any("Connected to hob hob.lan" in r.getMessage() for r in caplog.records)
